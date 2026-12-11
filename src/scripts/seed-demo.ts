@@ -35,9 +35,7 @@ const expenses = [
   },
 ]
 
-async function seed(
-  prisma: typeof import('@/lib/prisma').prisma,
-) {
+async function seed(prisma: typeof import('@/lib/prisma').prisma) {
   await prisma.group.upsert({
     where: { id: groupId },
     create: {
@@ -112,6 +110,6 @@ async function main() {
 }
 
 main().catch((error) => {
-    console.error(error)
-    process.exitCode = 1
-  })
+  console.error(error)
+  process.exitCode = 1
+})

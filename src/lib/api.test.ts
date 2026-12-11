@@ -144,9 +144,9 @@ describe('closed group expense writes', () => {
   it('rejects deleting an expense in a closed group', async () => {
     jest.mocked(prisma.group.findUnique).mockResolvedValue(closedGroup as never)
 
-    await expect(
-      deleteExpense('group-1', 'expense-1'),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(deleteExpense('group-1', 'expense-1')).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
     expect(prisma.expense.delete).not.toHaveBeenCalled()
   })
 

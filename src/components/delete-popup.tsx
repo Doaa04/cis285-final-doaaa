@@ -25,11 +25,7 @@ export function DeletePopup({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button
-          variant="destructive"
-          className={className}
-          disabled={disabled}
-        >
+        <Button variant="destructive" className={className} disabled={disabled}>
           <Trash2 className="w-4 h-4 mr-2" />
           {t('label')}
         </Button>

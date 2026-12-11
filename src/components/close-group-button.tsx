@@ -47,14 +47,8 @@ export function CloseGroupButton({ group }: { group: Group }) {
       <PopoverContent align="start">
         <div className="flex flex-col gap-3">
           <p className="text-sm">{t('description')}</p>
-          <Button
-            variant="destructive"
-            onClick={close}
-            disabled={isSubmitting}
-          >
-            {isSubmitting && (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            )}
+          <Button variant="destructive" onClick={close} disabled={isSubmitting}>
+            {isSubmitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
             {t('confirm')}
           </Button>
         </div>
