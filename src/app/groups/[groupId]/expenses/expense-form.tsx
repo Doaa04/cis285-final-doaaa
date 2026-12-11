@@ -350,6 +350,7 @@ export function ExpenseForm({
   }
 
   const [isIncome, setIsIncome] = useState(Number(form.getValues().amount) < 0)
+  const isClosed = group.closedAt !== null
   // How the user last touched each participant's share. An 'edited' amount is
   // kept as typed; every other participant takes an equal part of what is
   // left. A 'cleared' participant (the input was emptied) is one of those, but
@@ -1492,12 +1493,14 @@ export function ExpenseForm({
           <SubmitButton
             className="w-full sm:w-auto"
             loadingContent={t(isCreate ? 'creating' : 'saving')}
+            disabled={isClosed}
           >
             <Save className="w-4 h-4 mr-2" />
             {t(isCreate ? 'create' : 'save')}
           </SubmitButton>
           {!isCreate && onDelete && (
             <DeletePopup
+              disabled={isClosed}
               onDelete={async () => {
                 sendEvent(
                   { event: 'expense: delete', props: {} },

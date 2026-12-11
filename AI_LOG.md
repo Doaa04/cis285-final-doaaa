@@ -78,3 +78,51 @@ No application code, existing migrations, `.devcontainer` files, commits, or pus
 Reviewed the feature plan against the current source and Prisma schema. Corrected the migration description to use the migration name `add_group_closed` without assuming a generated timestamp. Added the exact Zod input shape for close and reopen, including non-empty `groupId` validation and a `NOT_FOUND` response for nonexistent groups. Expanded the server-validation design to cover direct create, update, delete, and recurring expense generation.
 
 AI tools used: the AI assistant using Copilot SDK in VS Code, with the `view` tool for file reads, `rg` for source searches, `apply_patch` for document edits, and `bash` for git status and diff checks.
+
+## Implementation prompt
+
+```text
+You are working in a GitHub Codespace on my copy of Spliit (Next.js, TypeScript, tRPC, Prisma, PostgreSQL), on the current branch feature/doaaa-final.
+
+Do not create branches. Do not commit or push.
+
+Read docs/final/feature-plan.md, then inspect the files it lists.
+
+Implement F1 - Close a group exactly as planned:
+
+- Add the Close group and Reopen group functionality.
+- Display a Closed banner when the group is closed.
+- Reject expense creation, editing and deletion on the server when the group is closed, including recurring expense write paths.
+- Restore expense operations when the group is reopened.
+- Follow existing patterns: tRPC procedures in src/trpc/routers, Zod validation, shadcn/ui components, and UI text in messages/en-US.json.
+- Update prisma/schema.prisma and create the migration using npx prisma migrate dev --name add_group_closed.
+- Never edit old migrations.
+- Validate input on the server.
+- Do not modify .devcontainer/.
+- Write at least 3 Jest unit tests next to the code for the new logic, run them, and make them pass.
+- Add an idempotent script "seed:demo" in package.json that creates a demo group with id "final-demo", 3 participants and a few expenses that show the feature.
+- Check how the existing Codespace setup loads demo data so final-demo is available in a fresh Codespace without modifying .devcontainer/.
+
+Then run npm test and npm run check-types, fix any problems you caused, and report what you changed and the test results.
+
+Do not claim a test passed unless you ran it.
+
+Finally, add a Test results table (requirement, test, pass/fail) to docs/final/feature-plan.md, record the prompt and results in AI_LOG.md, and list the files I need to commit.
+
+Keep the implementation simple. Do not add unnecessary features.
+```
+
+## Implementation results
+
+Implemented close/reopen group mutations with Zod `groupId` validation and nonexistent-group handling. Added `closedAt` to `Group`, created and applied the `add_group_closed` migration, and added server-side closed-group checks to create, update, delete, and recurring expense writes.
+
+Added Close group and Reopen group UI, a Closed banner, hidden create controls, and disabled save/delete controls. Added an idempotent `seed:demo` script that creates `final-demo` with three participants and three expenses. Confirmed the Codespace setup already runs `npm run seed:demo` from `.devcontainer/post-create.sh`, without changing `.devcontainer`.
+
+Validation results:
+
+- Focused Jest run: 34 tests passed across two projects.
+- Full `npm test`: 42 suites and 522 tests passed.
+- `npm run check-types`: passed.
+- `npm run seed:demo`: passed twice, confirming idempotency.
+
+AI tools used: the AI assistant using Copilot SDK in VS Code, with `view` for file reads, `rg` for searches, `apply_patch` for edits, `multi_tool_use.parallel` for independent reads, and `bash` for Prisma migration, tests, type checks, seed runs, and git checks.

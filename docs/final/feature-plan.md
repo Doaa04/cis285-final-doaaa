@@ -18,12 +18,15 @@ Adding an expense starts at `src/app/groups/[groupId]/expenses/create/page.tsx`,
 - `src/trpc/routers/groups/index.ts` — register the close and reopen procedures.
 - `src/components/group-form.tsx` — show a Close group action on the settings form for an open group.
 - `src/components/close-group-button.tsx` — provide the close button and call the close mutation.
+- `src/components/delete-popup.tsx` — accept a disabled prop so closed groups cannot delete expenses.
 - `src/app/groups/[groupId]/layout.client.tsx` — render the Closed banner in every group page.
 - `src/app/groups/[groupId]/closed-group-notice.tsx` — show the Closed banner and a Reopen button.
 - `src/app/groups/[groupId]/expenses/page.client.tsx` — hide create-expense controls when the group is closed.
 - `src/app/groups/[groupId]/expenses/expense-form.tsx` — disable save and delete controls for a closed group.
 - `messages/en-US.json` — add the close, reopen, and Closed banner text.
 - `src/lib/api.test.ts` — test that create, update, delete, and recurring expense writes are rejected for a closed group.
+- `package.json` — define the idempotent `seed:demo` script.
+- `src/scripts/seed-demo.ts` — seed the `final-demo` group, participants, and expenses.
 
 ## 3. Requirements
 
@@ -56,6 +59,17 @@ Adding an expense starts at `src/app/groups/[groupId]/expenses/create/page.tsx`,
 **Given** the existing application has open groups and expense data,  
 **When** the close-group feature is added,  
 **Then** existing open-group features continue to work and existing expense records remain unchanged.
+
+### Test results
+
+| Requirement | Test | Pass/fail |
+| --- | --- | --- |
+| FR-01 | Jest close timestamp test; source review of the Closed banner; `npm run check-types` | Pass |
+| FR-02 | Jest rejects expense creation for a closed group | Pass |
+| FR-03 | Jest rejects expense update and delete for a closed group | Pass |
+| FR-04 | Jest reopen timestamp test; `npm test` full suite | Pass |
+| NFR-01 | `npm test` full suite: 42 suites, 522 tests | Pass |
+| Demo seed | `npm run seed:demo` ran twice successfully | Pass |
 
 ### Out of scope
 

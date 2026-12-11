@@ -1,4 +1,4 @@
-@startuml
+@startuml sequence
 actor "Group UI" as UI
 participant "tRPC procedure" as TRPC
 participant "src/lib/api.ts" as API

@@ -1,4 +1,4 @@
-@startuml
+@startuml data_model
 hide methods
 skinparam classAttributeIconSize 0
 skinparam linetype ortho

@@ -160,6 +160,28 @@
     "Delete": {
       "title": "Delete group",
       "description": "Deleting a group will result in a 30 days deactivation period, after which all data will be permanently deleted and unrecoverable."
+    },
+    "Close": {
+      "title": "Close group",
+      "description": "Closing a group prevents new expenses from being added or existing expenses from being edited or deleted."
+    }
+  },
+  "CloseGroupButton": {
+    "title": "Close group",
+    "description": "Close this group? Existing expenses will remain visible, but expense operations will be disabled.",
+    "confirm": "Close group",
+    "ErrorToast": {
+      "title": "Could not close the group",
+      "description": "Reload the page and try again."
+    }
+  },
+  "ClosedGroupNotice": {
+    "title": "Closed",
+    "description": "This group is closed. Expense operations are disabled.",
+    "reopen": "Reopen group",
+    "ErrorToast": {
+      "title": "Could not reopen the group",
+      "description": "Reload the page and try again."
     }
   },
   "DeleteGroupButton": {

@@ -8,9 +8,19 @@ import { prisma } from '@/lib/prisma'
 import { randomId } from '@/lib/random'
 import { nextRecurringDate, usesAnchorDay } from '@/lib/recurrence'
 import { ExpenseFormValues, GroupFormValues } from '@/lib/schemas'
+import { TRPCError } from '@trpc/server'
 
 // Re-exported for backwards compatibility with existing server-side importers.
 export { randomId }
+
+function assertGroupIsOpen(group: { closedAt: Date | null }) {
+  if (group.closedAt !== null) {
+    throw new TRPCError({
+      code: 'FORBIDDEN',
+      message: 'Group is closed.',
+    })
+  }
+}
 
 export async function createGroup(groupFormValues: GroupFormValues) {
   return prisma.group.create({
@@ -44,6 +54,7 @@ export async function createExpense(
 ): Promise<Expense> {
   const group = await getGroup(groupId)
   if (!group) throw new Error(`Invalid group ID: ${groupId}`)
+  assertGroupIsOpen(group)
 
   for (const participant of [
     expenseFormValues.paidBy,
@@ -117,6 +128,10 @@ export async function deleteExpense(
   expenseId: string,
   participantId?: string,
 ) {
+  const group = await getGroup(groupId)
+  if (!group) throw new Error(`Invalid group ID: ${groupId}`)
+  assertGroupIsOpen(group)
+
   const existingExpense = await getExpense(groupId, expenseId)
   await logActivity(groupId, ActivityType.DELETE_EXPENSE, {
     participantId,
@@ -127,6 +142,20 @@ export async function deleteExpense(
   await prisma.expense.delete({
     where: { id: expenseId },
     include: { paidFor: true, paidBy: true },
+  })
+}
+
+export async function closeGroup(groupId: string) {
+  return prisma.group.update({
+    where: { id: groupId },
+    data: { closedAt: new Date() },
+  })
+}
+
+export async function reopenGroup(groupId: string) {
+  return prisma.group.update({
+    where: { id: groupId },
+    data: { closedAt: null },
   })
 }
 
@@ -216,6 +245,7 @@ export async function updateExpense(
 ) {
   const group = await getGroup(groupId)
   if (!group) throw new Error(`Invalid group ID: ${groupId}`)
+  assertGroupIsOpen(group)
 
   const existingExpense = await getExpense(groupId, expenseId)
   if (!existingExpense) throw new Error(`Invalid expense ID: ${expenseId}`)
@@ -564,6 +594,11 @@ async function createRecurringExpenses() {
         nextExpenseDate: {
           lte: utcDateFromLocal,
         },
+        currentFrameExpense: {
+          group: {
+            closedAt: null,
+          },
+        },
       },
       include: {
         currentFrameExpense: {
@@ -572,6 +607,7 @@ async function createRecurringExpenses() {
             paidFor: true,
             category: true,
             documents: true,
+            group: true,
           },
         },
       },
@@ -581,6 +617,7 @@ async function createRecurringExpenses() {
     let newExpenseDate = recurringExpenseLink.nextExpenseDate
 
     let currentExpenseRecord = recurringExpenseLink.currentFrameExpense
+    if (currentExpenseRecord.group.closedAt !== null) continue
     let currentReccuringExpenseLinkId = recurringExpenseLink.id
     const anchorDay =
       recurringExpenseLink.anchorDay ??
@@ -608,6 +645,7 @@ async function createRecurringExpenses() {
         paidBy,
         paidFor,
         documents,
+        group,
         ...destructeredCurrentExpenseRecord
       } = currentExpenseRecord
 
@@ -615,6 +653,12 @@ async function createRecurringExpenses() {
       // just in case two clients are processing the same RecurringExpenseLink at the same time
       const newExpense = await prisma
         .$transaction(async (transaction) => {
+          const group = await transaction.group.findUnique({
+            where: { id: currentExpenseRecord.groupId },
+            select: { closedAt: true },
+          })
+          if (!group || group.closedAt !== null) return null
+
           const newExpense = await transaction.expense.create({
             data: {
               ...destructeredCurrentExpenseRecord,
@@ -657,6 +701,7 @@ async function createRecurringExpenses() {
               documents: true,
               category: true,
               paidBy: true,
+              group: true,
             },
           })
 

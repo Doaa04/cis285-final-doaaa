@@ -6,6 +6,7 @@ import { trpc } from '@/trpc/client'
 import { useTranslations } from 'next-intl'
 import { PropsWithChildren, useEffect } from 'react'
 import { CurrentGroupProvider } from './current-group-context'
+import { ClosedGroupNotice } from './closed-group-notice'
 import { GroupHeader } from './group-header'
 import { SaveGroupLocally } from './save-recent-group'
 
@@ -44,6 +45,7 @@ export function GroupLayoutClient({
     <CurrentGroupProvider {...props}>
       <GroupHeader />
       <DeleteGroupNotice />
+      <ClosedGroupNotice />
       {children}
       <SaveGroupLocally />
     </CurrentGroupProvider>
