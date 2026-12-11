@@ -1,0 +1,46 @@
+@startuml sequence
+actor "Group UI" as UI
+participant "tRPC procedure" as TRPC
+participant "src/lib/api.ts" as API
+participant "Prisma" as Prisma
+database "PostgreSQL" as DB
+
+== Close a group ==
+UI -> TRPC : groups.close({ groupId })
+TRPC -> API : closeGroup(groupId)
+API -> Prisma : group.findUnique({ id: groupId })
+Prisma -> DB : SELECT group
+DB --> Prisma : group
+Prisma --> API : group
+API -> API : require group and closedAt == null
+API -> Prisma : group.update({ closedAt: now })
+Prisma -> DB : UPDATE group
+DB --> Prisma : updated group
+Prisma --> API : updated group
+API --> TRPC : success
+TRPC --> UI : close completed
+UI -> UI : invalidate group query\nand show Closed banner
+
+== Reopen a group ==
+UI -> TRPC : groups.reopen({ groupId })
+TRPC -> API : reopenGroup(groupId)
+API -> Prisma : group.update({ closedAt: null })
+Prisma -> DB : UPDATE group
+DB --> Prisma : updated group
+Prisma --> API : updated group
+API --> TRPC : success
+TRPC --> UI : reopen completed
+UI -> UI : invalidate group query\nand remove Closed banner
+
+== Expense operation on a closed group ==
+UI -> TRPC : expenses.create / update / delete
+TRPC -> API : createExpense / updateExpense / deleteExpense
+API -> Prisma : group.findUnique({ id: groupId })
+Prisma -> DB : SELECT group
+DB --> Prisma : group with closedAt
+Prisma --> API : group
+API -> API : closedAt != null ?
+API --> TRPC : FORBIDDEN
+TRPC --> UI : closed-group error
+
+@enduml

@@ -15,15 +15,17 @@ import {
 export function DeletePopup({
   onDelete,
   className,
+  disabled = false,
 }: {
   onDelete: () => Promise<void>
   className?: string
+  disabled?: boolean
 }) {
   const t = useTranslations('ExpenseForm.DeletePopup')
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="destructive" className={className}>
+        <Button variant="destructive" className={className} disabled={disabled}>
           <Trash2 className="w-4 h-4 mr-2" />
           {t('label')}
         </Button>
@@ -35,6 +37,7 @@ export function DeletePopup({
           <AsyncButton
             type="button"
             variant="destructive"
+            disabled={disabled}
             loadingContent="Deleting…"
             action={onDelete}
           >

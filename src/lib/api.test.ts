@@ -1,4 +1,11 @@
-import { getGroupExpenses, updateExpense } from './api'
+import {
+  closeGroup,
+  createExpense,
+  deleteExpense,
+  getGroupExpenses,
+  reopenGroup,
+  updateExpense,
+} from './api'
 import { prisma } from './prisma'
 import { ExpenseFormValues } from './schemas'
 
@@ -6,8 +13,14 @@ jest.mock('./prisma', () => ({
   prisma: {
     $transaction: jest.fn(),
     activity: { create: jest.fn() },
-    expense: { findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
-    group: { findUnique: jest.fn() },
+    expense: {
+      create: jest.fn(),
+      delete: jest.fn(),
+      findMany: jest.fn(),
+      findUnique: jest.fn(),
+      update: jest.fn(),
+    },
+    group: { findUnique: jest.fn(), update: jest.fn() },
     recurringExpenseLink: { findMany: jest.fn() },
   },
 }))
@@ -41,6 +54,7 @@ describe('getGroupExpenses', () => {
         { expenseId: 'expense-1', participantId: 'participant-1', shares: 1 },
       ],
       documents: [document],
+      group: { closedAt: null },
     }
 
     const createExpense = jest.fn(async ({ data }) => ({
@@ -51,6 +65,9 @@ describe('getGroupExpenses', () => {
     const transaction = {
       expense: { create: createExpense },
       recurringExpenseLink: { update: jest.fn() },
+      group: {
+        findUnique: jest.fn().mockResolvedValue({ closedAt: null }),
+      },
     }
 
     jest.mocked(prisma.recurringExpenseLink.findMany).mockResolvedValue([
@@ -86,9 +103,97 @@ describe('getGroupExpenses', () => {
         ],
       },
     })
+
     // Reusing the id would point the existing document at the new expense
     // and take it away from the expense it was uploaded for.
     expect(documents.createMany.data[0].id).not.toBe(document.id)
+  })
+})
+
+describe('closed group expense writes', () => {
+  const closedGroup = {
+    id: 'group-1',
+    closedAt: new Date(),
+    participants: [{ id: 'participant-1' }],
+  }
+  const expenseFormValues = {
+    paidBy: 'participant-1',
+    paidFor: [],
+  } as unknown as ExpenseFormValues
+
+  beforeEach(() => jest.clearAllMocks())
+
+  it('rejects creating an expense in a closed group', async () => {
+    jest.mocked(prisma.group.findUnique).mockResolvedValue(closedGroup as never)
+
+    await expect(
+      createExpense(expenseFormValues, 'group-1'),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    expect(prisma.expense.create).not.toHaveBeenCalled()
+  })
+
+  it('rejects updating an expense in a closed group', async () => {
+    jest.mocked(prisma.group.findUnique).mockResolvedValue(closedGroup as never)
+
+    await expect(
+      updateExpense('group-1', 'expense-1', expenseFormValues),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    expect(prisma.expense.update).not.toHaveBeenCalled()
+  })
+
+  it('rejects deleting an expense in a closed group', async () => {
+    jest.mocked(prisma.group.findUnique).mockResolvedValue(closedGroup as never)
+
+    await expect(deleteExpense('group-1', 'expense-1')).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    expect(prisma.expense.delete).not.toHaveBeenCalled()
+  })
+
+  it('does not create recurring expenses for a closed group', async () => {
+    jest.mocked(prisma.recurringExpenseLink.findMany).mockResolvedValue([
+      {
+        id: 'link-1',
+        groupId: 'group-1',
+        currentFrameExpenseId: 'expense-1',
+        nextExpenseDate: new Date(Date.now() - 60 * 60 * 1000),
+        nextExpenseCreatedAt: null,
+        currentFrameExpense: {
+          id: 'expense-1',
+          groupId: 'group-1',
+          recurrenceRule: 'DAILY',
+          expenseDate: new Date(),
+          group: closedGroup,
+        },
+      },
+    ] as never)
+    jest.mocked(prisma.expense.findMany).mockResolvedValue([])
+
+    await getGroupExpenses('group-1')
+
+    expect(prisma.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('stores a close timestamp', async () => {
+    jest.mocked(prisma.group.update).mockResolvedValue({} as never)
+
+    await closeGroup('group-1')
+
+    expect(prisma.group.update).toHaveBeenCalledWith({
+      where: { id: 'group-1' },
+      data: { closedAt: expect.any(Date) },
+    })
+  })
+
+  it('clears the close timestamp when reopening', async () => {
+    jest.mocked(prisma.group.update).mockResolvedValue({} as never)
+
+    await reopenGroup('group-1')
+
+    expect(prisma.group.update).toHaveBeenCalledWith({
+      where: { id: 'group-1' },
+      data: { closedAt: null },
+    })
   })
 })
 
@@ -120,6 +225,7 @@ describe('createRecurringExpenses', () => {
       paidBy: { id: 'participant-1' },
       paidFor: [],
       documents: [],
+      group: { closedAt: null },
     }
     const createExpense = jest.fn(async ({ data }) => ({
       ...currentFrameExpense,
@@ -131,6 +237,9 @@ describe('createRecurringExpenses', () => {
     const transaction = {
       expense: { create: createExpense },
       recurringExpenseLink: { update: updateLink },
+      group: {
+        findUnique: jest.fn().mockResolvedValue({ closedAt: null }),
+      },
     }
     jest.mocked(prisma.recurringExpenseLink.findMany).mockResolvedValue([
       {
@@ -255,6 +364,7 @@ describe('updateExpense', () => {
   async function linkUpdate(values: ExpenseFormValues) {
     jest.mocked(prisma.group.findUnique).mockResolvedValue({
       id: 'group-1',
+      closedAt: null,
       participants: [{ id: 'participant-1' }],
     } as never)
     jest

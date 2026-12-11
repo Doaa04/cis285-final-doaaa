@@ -1,3 +1,4 @@
+import { CloseGroupButton } from '@/components/close-group-button'
 import { DeleteGroupButton } from '@/components/delete-group-button'
 import { SubmitButton } from '@/components/submit-button'
 import { Button } from '@/components/ui/button'
@@ -405,6 +406,20 @@ export function GroupForm({
             </CardHeader>
             <CardContent>
               <DeleteGroupButton group={group} />
+            </CardContent>
+          </Card>
+        )}
+
+        {group && group.closedAt === null && !group.deleteAt && (
+          <Card className="mt-8 border-amber-600">
+            <CardHeader>
+              <CardTitle className="text-amber-700">
+                {t('Close.title')}
+              </CardTitle>
+              <CardDescription>{t('Close.description')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <CloseGroupButton group={group} />
             </CardContent>
           </Card>
         )}

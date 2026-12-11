@@ -1,0 +1,47 @@
+@startuml architecture
+left to right direction
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+
+actor Browser
+
+package "Next.js application" {
+  component "Next.js page\nsrc/app/groups/[groupId]/expenses/create/page.tsx" as Page
+  component "React expense form\nsrc/app/groups/[groupId]/expenses/create-expense-form.tsx\nsrc/app/groups/[groupId]/expenses/expense-form.tsx" as Form
+  component "tRPC React client\nsrc/trpc/client.tsx" as TrpcClient
+}
+
+package "tRPC API" {
+  component "API route\nsrc/app/api/trpc/[trpc]/route.ts" as ApiRoute
+  component "App/group/expense routers\nsrc/trpc/routers/_app.ts\nsrc/trpc/routers/groups/index.ts\nsrc/trpc/routers/groups/expenses/index.ts" as Routers
+  component "Create expense procedure\nsrc/trpc/routers/groups/expenses/create.procedure.ts" as CreateProcedure
+}
+
+package "Shared logic (src/lib)" {
+  component "Validation\nsrc/lib/schemas.ts" as Schemas
+  component "Expense persistence\nsrc/lib/api.ts" as Api
+  component "Prisma client\nsrc/lib/prisma.ts" as PrismaClient
+}
+
+component "Prisma ORM" as Prisma
+database "PostgreSQL" as PostgreSQL
+
+Browser --> Page : HTTP
+Page --> Form : renders
+Form --> Schemas : zodResolver\n(client validation)
+Form --> TrpcClient : create mutation
+TrpcClient --> ApiRoute : POST /api/trpc
+ApiRoute --> Routers : dispatch
+Routers --> CreateProcedure : groups.expenses.create
+CreateProcedure --> Schemas : server input validation
+CreateProcedure --> Api : createExpense(...)
+Api --> PrismaClient : prisma.expense.create(...)
+PrismaClient --> Prisma : generated Prisma client
+Prisma --> PostgreSQL : SQL
+
+note right of Form
+  The expense form converts display values
+  to minor units before submitting.
+end note
+
+@enduml
