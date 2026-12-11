@@ -1,3 +1,18 @@
+# CIS 285 Final Project
+
+- **Student name:** Doaa Abdulrab
+- **Feature:** F1 - Close a group
+- [Feature plan](docs/final/feature-plan.md)
+- [Doaa04/cis285-final-doaaa#1](https://github.com/Doaa04/cis285-final-doaaa/pull/1)
+
+1. Create a Codespace on `main`.
+2. Open port **3000** from the Ports tab.
+3. Go to `/groups/final-demo`.
+4. To close the group, open Settings, select **Close group**, and confirm.
+5. To reopen it, select **Reopen** on the Closed banner.
+
+Credit to the original [Spliit](https://github.com/spliit-app/spliit) project.
+
 # CIS 285 Final Project Starter (Spliit)
 
 This repository is the **starter template** for the CIS 285 Software Engineering Tools final project at the University of Michigan–Dearborn. It contains [Spliit](https://github.com/spliit-app/spliit) (MIT License, by Sebastien Castiel and contributors), copied from upstream commit [`f293974`](https://github.com/spliit-app/spliit/commit/f293974bb3f0da063c1ced76a4abeb48eddee1e3) (Nov 12, 2026), plus a dev container set up for GitHub Codespaces.
